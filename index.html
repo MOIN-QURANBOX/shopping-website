@@ -8,39 +8,12 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              cream: '#fbf9f5',
-              sand: '#f4efe6',
-              surface: '#ffffff',
-              gold: '#c5a059',
-              goldHover: '#ad8740',
-              darkgreen: '#1c3026',
-              forest: '#12231c',
-              charcoal: '#1f2421',
-              muted: '#6b726d',
-              border: '#e4ddd3',
-              whatsapp: '#25D366'
-            }
-          },
-          fontFamily: {
-            serif: ['Cinzel', 'serif'],
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-            arabic: ['Amiri', 'serif']
-          }
-        }
-      }
-    }
-  </script>
+  <link rel="stylesheet" href="css/store-utilities.css">
+  <link rel="preload" href="js/mqb-v48-product-links.js?v=53" as="script">
+  <link rel="preconnect" href="https://moin-quran-box-default-rtdb.firebaseio.com">
+  <link rel="preload" href="data/config.json" as="fetch" crossorigin>
 
   <link rel="stylesheet" href="css/customer-experience-v34.css" />
   <link rel="stylesheet" href="css/product-media-v35.css" />
@@ -103,6 +76,7 @@
   <link rel="stylesheet" href="css/mqb-v51-tools.css" />
 </head>
 <body class="font-sans min-h-screen flex flex-col antialiased selection:bg-brand-gold selection:text-white">
+  <script src="js/mqb-v48-product-links.js?v=53"></script>
 
 
   <!-- V50: optional, accessible welcome greeting; disabled by Super Admin in Firebase settings -->
@@ -1965,15 +1939,15 @@
   <div id="shippingLabelPrintSection" class="hidden"></div>
 
   <!-- Firebase Authentication + Realtime Database (no server secret in browser) -->
-  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
+  <script defer src="vendor/firebase-10.14.1/firebase-app-compat.js"></script>
+  <script defer src="vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
+  <script defer src="vendor/firebase-10.14.1/firebase-database-compat.js"></script>
+  <script defer src="vendor/firebase-10.14.1/firebase-functions-compat.js"></script>
   <!-- Preserve the original storefront and 30+ features; secure Firebase overrides follow -->
-  <script defer src="js/app.js"></script>
+  <script defer src="js/app.js?v=53"></script>
   <script defer src="js/order-invoice-pdf.js"></script>
   <script defer src="js/shipping-label-pdf.js"></script>
-  <script defer src="js/firebase-live.js"></script>
+  <script defer src="js/firebase-live.js?v=53"></script>
   <script defer src="js/languages.js"></script>
   <script defer src="js/checkout-experience.js"></script>
   <script defer src="js/storefront-v26.js"></script>
@@ -1991,10 +1965,10 @@
   <script defer src="js/mqb-v45-top-selling.js"></script>
   <script defer src="js/mqb-v46-order-consent.js"></script>
   <script defer src="js/mqb-v47-home-promotion.js"></script>
-  <script defer src="js/mqb-v48-product-links.js"></script>
+
   <script defer src="js/mqb-v48-cancel-request.js"></script>
   <script defer src="js/mqb-v49-analytics.js"></script>
-  <script defer src="js/mqb-v50-storefront.js"></script>
+  <script defer src="js/mqb-v50-storefront.js?v=53"></script>
   <script defer src="js/mqb-v51-image-crop.js"></script>
   <script defer src="js/mqb-v51-label-kpis.js"></script>
 </body>
