@@ -120,6 +120,7 @@
         this.setStatus('Connecting to live Islamic catalog…');
         this.on('catalog', data => {
           const entries=Object.entries(data || {});
+          this.catalogLoaded=true;
           this.catalogPublished=entries.length>0;
           this.catalogArchived=entries.filter(([,v])=>v&&typeof v.title==='string'&&v.active===false).map(([id,v])=>({id,...v}));
           if(entries.length) {
@@ -139,6 +140,7 @@
           }
           document.documentElement.classList.add('mqb42-catalog-ready');
           document.getElementById('mqb42CatalogLoading')?.remove();
+          window.dispatchEvent(new Event('mqb:catalog-loaded'));
           renderCategoryChips(); renderProducts();
           renderAdminInventory(); renderPosCatalog();
           window.mqb33RefreshArchived?.();
@@ -198,8 +200,8 @@
       document.querySelectorAll('[data-admin-restricted]').forEach(el=>el.classList.add('hidden'));
       if(!u) {
         this.uid=null;
-        cart=JSON.parse(localStorage.getItem('mqb_v20_guest_cart')||'[]');
-        wishlist=JSON.parse(localStorage.getItem('mqb_v20_guest_wishlist')||'[]');
+        cart=readStoredArray('mqb_v20_guest_cart') || [];
+        wishlist=readStoredArray('mqb_v20_guest_wishlist') || [];
         updateCartUI(); syncCustomerHeaderUI();
         return;
       }
@@ -208,8 +210,8 @@
       // Do not create a customer profile or expose registered-customer functions to guests.
       if(u.isAnonymous) {
         currentUser={id:u.uid,uid:u.uid,role:'guest',name:'Guest customer',email:''};
-        try {cart=JSON.parse(localStorage.getItem('mqb_v20_guest_cart')||'[]');} catch {cart=[];}
-        try {wishlist=JSON.parse(localStorage.getItem('mqb_v20_guest_wishlist')||'[]');} catch {wishlist=[];}
+        try {cart=readStoredArray('mqb_v20_guest_cart') || [];} catch {cart=[];}
+        try {wishlist=readStoredArray('mqb_v20_guest_wishlist') || [];} catch {wishlist=[];}
         updateCartUI(); syncCustomerHeaderUI();
         this.on('orderRequests/'+u.uid,record=>{
           if(this.uid!==u.uid)return;
