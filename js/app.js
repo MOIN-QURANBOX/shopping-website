@@ -5,7 +5,6 @@
 
 const STORAGE_PREFIX = "mqb_v19_";
 const KEY_CONFIG = STORAGE_PREFIX + "config";
-const KEY_PRODUCTS = STORAGE_PREFIX + "products";
 const KEY_USERS = STORAGE_PREFIX + "users";
 const KEY_ORDERS = STORAGE_PREFIX + "orders";
 const KEY_COUPONS = STORAGE_PREFIX + "coupons";
@@ -86,10 +85,19 @@ window.addEventListener("DOMContentLoaded", async () => {
 // ==========================================
 // 1. DATA INITIALIZATION & PERSISTENCE
 // ==========================================
+function readStoredArray(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value) ? value : null;
+  } catch { return null; }
+}
+
 async function loadInitialData() {
   const savedConfig = localStorage.getItem(KEY_CONFIG);
-  if (savedConfig) {
-    config = JSON.parse(savedConfig);
+  let parsedConfig;
+  try { parsedConfig = JSON.parse(savedConfig); } catch { /* Reload malformed cache from the store defaults. */ }
+  if (parsedConfig && typeof parsedConfig === 'object' && !Array.isArray(parsedConfig)) {
+    config = parsedConfig;
   } else {
     try {
       const res = await fetch("data/config.json");
@@ -149,7 +157,7 @@ async function loadInitialData() {
   users = [];
 
   orders = []; // Cloud order requests load only after Firebase identity verification.
-  coupons = JSON.parse(localStorage.getItem(KEY_COUPONS)) || [
+  coupons = readStoredArray(KEY_COUPONS) || [
     { code: "RAMADAN50", discount: 50, type: "flat", minOrder: 500 },
     { code: "BARAKAH10", discount: 10, type: "percent", minOrder: 1000 }
   ];
@@ -165,8 +173,8 @@ async function loadInitialData() {
   localStorage.removeItem(KEY_USERS);
   localStorage.removeItem(KEY_ORDERS);
 
-  cart = JSON.parse(localStorage.getItem("mqb_v20_guest_cart") || "[]");
-  wishlist = JSON.parse(localStorage.getItem("mqb_v20_guest_wishlist") || "[]");
+  cart = readStoredArray("mqb_v20_guest_cart") || [];
+  wishlist = readStoredArray("mqb_v20_guest_wishlist") || [];
   persist();
 }
 
@@ -174,7 +182,7 @@ function ensureUserExists(){ /* Legacy browser-password accounts retired. */ }
 
 function persist() {
   localStorage.setItem(KEY_CONFIG, JSON.stringify(config));
-  localStorage.setItem(KEY_PRODUCTS, JSON.stringify(products));
+  // The cloud catalog can contain large images. Keep the legacy import backup intact.
   // Never persist Firebase user accounts/passwords in browser-local JSON.
   // Never persist customer order records globally in shared browser storage.
   localStorage.setItem(KEY_COUPONS, JSON.stringify(coupons));
