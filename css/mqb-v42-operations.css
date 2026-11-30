@@ -1,0 +1,8 @@
+html:not(.mqb42-catalog-ready) #productGrid { visibility: hidden; }
+.mqb42-loading { padding: 1rem; color: #526258; text-align: center; }
+.mqb42-panel { padding: 1rem; background: white; border: 1px solid #e4ddd3; border-radius: .75rem; }
+.mqb42-kpis, .mqb42-offer-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.mqb42-kpis strong { display: block; font-size: 1.4rem; }
+.mqb42-primary, .mqb42-outline { padding: .5rem .85rem; border: 1px solid #1c3026; border-radius: .5rem; }
+.mqb42-primary { background: #1c3026; color: white; }
+.mqb42-gift-badge, .mqb42-gift-checkout, .mqb42-pack-gifts { color: #245332; background: #eef5ea; border-radius: .5rem; padding: .4rem .6rem; }
