@@ -1,5 +1,4 @@
-/* MOIN QURAN BOX V52 — direct product links for social / Instagram in-app browsers.
- * Review replacement for js/mqb-v48-product-links.js (existing filename unchanged).
+/* MOIN QURAN BOX V53 — direct product links for social / Instagram in-app browsers.
  * Public catalog READ ONLY. No writes, changes to payments, orders, cart or auth.
  * Both historic #product=ID and newer ?product=ID links are accepted.
  */
@@ -9,14 +8,11 @@
   const LEGACY_PREFIX = '#product=';
   const TIMEOUT_MS = 22000;
   let lastOpened = null;
-  let detailReadyFor = '';
   let overlay = null;
   let startedQuickReadFor = '';
   let pendingRequestedId = '';
   let overlayTimeout = null;
-  let poll = null;
-  let greetingObserver = null;
-  let gridObserver = null;
+
   const $ = id => document.getElementById(id);
 
   function currentProducts(){
@@ -97,7 +93,7 @@
     css();
     const view=document.createElement('div'); view.id='mqb52QuickProduct'; view.setAttribute('role','region');view.setAttribute('aria-label','Loading product details');
     // Static markup only. Product fields are assigned through textContent, never HTML.
-    view.innerHTML=`<div class="mqb52-shell"><div class="mqb52-top"><strong class="mqb52-brand">MOIN QURAN BOX</strong><button class="mqb52-shop" type="button" id="mqb52Browse">Browse store</button></div><div class="mqb52-load" id="mqb52Progress"></div><div class="mqb52-row"><div class="mqb52-image" id="mqb52Picture"><span class="mqb52-photo-placeholder" aria-hidden="true">▣</span></div><div class="mqb52-info"><span class="mqb52-status" id="mqb52Status">Opening your product…</span><h1 id="mqb52Name">Preparing your product details</h1><div class="mqb52-price" id="mqb52Price"></div><p class="mqb52-desc" id="mqb52Description">We're connecting to the latest product information.</p><button class="mqb52-open" type="button" id="mqb52Open" disabled>Loading secure product page…</button><p class="mqb52-note">Prices and availability are confirmed from the live store before checkout.</p></div></div></div>`;
+    view.innerHTML=`<div class="mqb52-shell"><div class="mqb52-top"><strong class="mqb52-brand">MOIN QURAN BOX</strong><button class="mqb52-shop" type="button" id="mqb52Browse">Browse store</button></div><div class="mqb52-load" id="mqb52Progress"></div><div class="mqb52-row"><div class="mqb52-image" id="mqb52Picture"><span class="mqb52-photo-placeholder" aria-hidden="true">▣</span></div><div class="mqb52-info"><span class="mqb52-status" id="mqb52Status">Opening your product…</span><h1 id="mqb52Name">Preparing your product details</h1><div class="mqb52-price" id="mqb52Price"></div><p class="mqb52-desc" id="mqb52Description">We're connecting to the latest product information.</p><button class="mqb52-open" type="button" id="mqb52Open" disabled>Loading shopping options…</button><p class="mqb52-note">Prices and availability are confirmed from the live store before checkout.</p></div></div></div>`;
     document.body.append(view);
     $('mqb52Browse').addEventListener('click',()=>{clearUrl();stopOverlay();});
     overlay=view;
@@ -124,7 +120,7 @@
     $('mqb52Status').textContent='Product found · Preparing shopping options';
     const picture=$('mqb52Picture');const url=validImage(raw.image);
     if(picture && url){
-      const im=document.createElement('img'); im.src=url;im.alt=raw.title.slice(0,140);im.decoding='async';
+      const im=document.createElement('img'); im.fetchPriority='high';im.src=url;im.alt=raw.title.slice(0,140);im.decoding='async';
       picture.replaceChildren(im);
     }
   }
@@ -140,30 +136,13 @@
   }
   function quickRead(id){
     if(startedQuickReadFor===id)return;
-    const db=window.mqbLive?.db;
-    if(!db?.ref)return;
     startedQuickReadFor=id;
-    try{
-      // One small, public, read-only catalog request. No writes, order reads or auth changes.
-      db.ref('catalog/'+id).once('value').then(snapshot=>{
-        if(requestedId()!==id)return;
-        const raw=snapshot.val();
-        if(raw?.active===false || !raw || typeof raw.title!=='string')return;
-        updatePreview(id,raw);
-      }).catch(()=>{});
-    }catch{}
-  }
-  function skipGreeting(){
-    const g=$('mqb50GreetingOverlay');
-    if(g && !g.hidden && requestedId())$('mqb50SkipGreeting')?.click();
-  }
-  function keepGreetingOutOfWay(){
-    skipGreeting();
-    const g=$('mqb50GreetingOverlay');
-    if(g && !greetingObserver){
-      greetingObserver=new MutationObserver(skipGreeting);
-      greetingObserver.observe(g,{attributes:true,attributeFilter:['hidden']});
-    }
+    // Show the public preview while the regular store loads current inventory for checkout.
+    fetch('https://moin-quran-box-default-rtdb.firebaseio.com/catalog/'+encodeURIComponent(id)+'.json', {
+      credentials:'omit', cache:'no-store'
+    }).then(response=>response.ok ? response.json() : null).then(raw=>{
+      if(requestedId()===id && !window.mqbLive?.catalogLoaded)updatePreview(id,raw);
+    }).catch(()=>{}); // The live catalog can still complete if the preview fails.
   }
   function announceLoading(id){
     if(!id)return;
@@ -172,16 +151,17 @@
     ensureOverlay();
     $('mqb52Name').textContent='Preparing your product details';
     $('mqb52Price').textContent='';
-    $('mqb52Description').textContent='Fetching the latest product information for a safe checkout.';
+    $('mqb52Picture').replaceChildren();
+    $('mqb52Description').textContent='Checking the current price and availability.';
     $('mqb52Status').textContent='Opening your product…';
-    $('mqb52Open').textContent='Loading secure product page…';
+    $('mqb52Open').textContent='Loading shopping options…';
     $('mqb52Open').disabled=true;
     $('mqb52Open').onclick=null;
     $('mqb52Open').style.cursor='default';
     $('mqb52Progress').hidden=false;
     clearTimeout(overlayTimeout);
     overlayTimeout=setTimeout(()=>onTimeout(id),TIMEOUT_MS);
-    keepGreetingOutOfWay();
+
   }
   function detailButton(id){
     const root=$('productDetailsContent');if(!root||!safeId(id))return;
@@ -196,14 +176,14 @@
       const result=original.call(this,id,...args);
       if(safeId(id)&&productById(String(id))){
         lastOpened=String(id);detailButton(String(id));setUrl(String(id));
-        if(detailsOpen()){detailReadyFor=String(id);stopOverlay();}
+        if(detailsOpen()){stopOverlay();}
       }
       return result;
     }
     wrapped.__mqb52=true; wrapped.__mqb48=true; window.openProductDetails=wrapped;
     if(typeof window.closeProductDetails==='function' && !window.closeProductDetails.__mqb52){
       const close=window.closeProductDetails;
-      const newClose=function(...args){const result=close.apply(this,args);clearUrl();lastOpened=null;detailReadyFor='';stopOverlay();return result;};
+      const newClose=function(...args){const result=close.apply(this,args);clearUrl();lastOpened=null;stopOverlay();return result;};
       newClose.__mqb52=true;window.closeProductDetails=newClose;
     }
     return true;
@@ -240,17 +220,20 @@
       if(!detailsOpen() || lastOpened!==id){
         window.openProductDetails(id);
       }
-      if(detailsOpen()){detailReadyFor=id;stopOverlay();}
+      if(detailsOpen()){stopOverlay();}
       return;
     }
     announceLoading(id);
     quickRead(id);
-    if(window.mqbLive?.catalogPublished && !p){
+    if(window.mqbLive?.catalogLoaded && !p){
       $('mqb52Status').textContent='Product not available';
       $('mqb52Name').textContent='This product is currently unavailable';
       $('mqb52Description').textContent='You can browse our latest collection for other products.';
       $('mqb52Price').textContent='';
-      $('mqb52Open').textContent='Browse the store using the button above';
+      $('mqb52Picture').replaceChildren();
+      $('mqb52Open').textContent='Browse store';
+      $('mqb52Open').disabled=false;
+      $('mqb52Open').onclick=()=>{clearUrl();stopOverlay();};
       $('mqb52Progress').hidden=true;
       if(overlayTimeout)clearTimeout(overlayTimeout);
     }
@@ -260,23 +243,17 @@
     const grid=$('productGrid');
     if(grid){
       let pending=false;
-      gridObserver=new MutationObserver(()=>{
+      const gridObserver=new MutationObserver(()=>{
         if(pending)return;pending=true;
         queueMicrotask(()=>{pending=false;patchDetails();addCardLinks();resolve();});
       });
       gridObserver.observe(grid,{childList:true});
     }
-    const start=Date.now();
-    poll=setInterval(()=>{
-      patchDetails();
-      // Product/catalog may arrive after Firebase SDK and authentication initialize.
-      if(requestedId())resolve();
-      // Keep checking for late-loaded product details function, then stop polling.
-      if((!requestedId() && Date.now()-start>6000) || Date.now()-start>45000 || (detailReadyFor && detailsOpen())){clearInterval(poll);poll=null;}
-    },180);
+    window.addEventListener('mqb:catalog-loaded',resolve);
     window.addEventListener('hashchange',()=>{startedQuickReadFor='';lastOpened=null;resolve();});
     window.addEventListener('popstate',()=>{startedQuickReadFor='';lastOpened=null;resolve();});
   }
+  if(requestedId()){announceLoading(requestedId());quickRead(requestedId());}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-  window.MQB48ProductLinks=Object.freeze({urlFor:makeUrl,share});
+  window.MQB48ProductLinks=Object.freeze({urlFor:makeUrl,share,requestedId});
 })();
