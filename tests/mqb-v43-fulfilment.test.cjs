@@ -4,8 +4,13 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),read=x=>fs.readFileSync(path.join(root,x),'utf8');
 function pdfContext(){const context={window:{mqb42OfferGiftsForOrder:()=>[]}};vm.createContext(context);vm.runInContext(read('js/shipping-label-pdf.js'),context);vm.runInContext(read('js/order-invoice-pdf.js'),context);return context.window;}
 const data=(n,paid=false)=>({order:{orderId:'MQB-REQ-TEST-'+n,customerName:'Test Customer '+n,customerPhone:'9876543210',address:'Flat 24, A Block, Hospital Road, Hyderabad, Telangana',postalCode:'500053',deliveryNote:'Near School Gate',date:'2026-11-09T09:00:00+05:30',paymentMethod:paid?'Razorpay':'COD',paymentStatus:paid?'verified':'unverified',paymentVerification:paid?{razorpayPaymentId:'pay_Q1234567',verifiedAmount:999}:undefined,items:[{title:'Quran Box',qty:1,salePrice:999}],total:999},shop:{brandName:'MOIN QURAN BOX',address:'Madina Colony, Opposite Hafez Ustad Haleem, Falaknuma, Hyderabad 500053',phone1:'+91 7337464501'},profile:{}});
-test('V43 exposes status and date filters for admin/staff bulk PDF',()=>{const html=read('index.html'),code=read('js/mqb-v42-operations.js');for(const id of ['mqb43LabelStatus','mqb43LabelFrom','mqb43LabelTo','mqb42BulkDownload'])assert.ok(html.includes('id="'+id+'"'));
- assert.match(code,/mode==='confirmed'&&!paid/);assert.match(code,/orderDateIST\(o\)/);assert.match(code,/mode==='pending'&&!pending/);assert.match(code,/seen\.has\(key\)/);assert.match(code,/verifiedAdmin===true/);});
+test('Current bulk-label panel has date filters and grouped downloads',()=>{
+ const html=read('index.html'), code=read('js/mqb-v51-label-kpis.js');
+ for(const id of ['mqb51LabelFrom','mqb51LabelTo','mqb51LabelCards','mqb51DownloadAgain'])
+   assert.ok(html.includes('id="'+id+'"'));
+ for(const group of ['pending','confirmed','paid','cod']) assert.ok(code.includes("group==='"+group+"'"));
+ assert.match(code,/if\(!map\.has\(id\)\)map\.set\(id,o\)/);
+});
 test('V43 4x6 label prints customer first, followed by seller and courier sticker area',()=>{
  const app=pdfContext(),d=app.MQBShippingLabelPDF.fields(data(1,true)),pdf=app.MQBShippingLabelPDF.buildPdf(d);
  assert.match(pdf,/\/MediaBox \[0 0 288 432\]/);assert.match(pdf,/DELIVER TO - CUSTOMER ADDRESS/);
@@ -24,7 +29,7 @@ test('V43 invoice clearly distinguishes server verified payment from unpaid orde
  assert.match(unpaid,/ORDER STATEMENT/);assert.doesNotMatch(unpaid,/Razorpay received/);assert.match(unpaid,/not a payment receipt/i);
  assert.match(paid,/ORDER PLACED/);assert.match(paid,/Phone: 9876543210/);
 });
-test('V43 invoice lookup order ID optional, requires mobile/date, and never does public database search',()=>{const html=read('index.html'),code=read('js/mqb-v43-fulfilment.js');assert.match(html,/id="lookupOrderDate" required/);assert.match(html,/id="lookupOrderId" maxlength/);assert.doesNotMatch(html,/id="lookupOrderId" required/);
+test('V43 invoice lookup order ID optional, requires mobile and accepts optional date, and never does public database search',()=>{const html=read('index.html'),code=read('js/mqb-v43-fulfilment.js');assert.match(html,/id="lookupPhone" required/);assert.doesNotMatch(html,/<input[^>]*id="lookupOrderDate"[^>]*required/);assert.match(html,/id="lookupOrderId" maxlength/);assert.doesNotMatch(html,/id="lookupOrderId" required/);
  assert.match(code,/o\?\.__uid===uid/);assert.match(code,/dateIST\(o\.date\|\|o\.createdAt\)===date/);assert.match(code,/!id\|\|String\(o\.orderId/);
  assert.doesNotMatch(code,/\.ref\(['"]orderRequests/);});
 test('V43 customer invoice lookup uses same Firebase UID with mobile and India date',()=>{
