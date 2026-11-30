@@ -21,7 +21,7 @@
   function greetingVisible(){ return !!el('mqb50GreetingOverlay') && !el('mqb50GreetingOverlay').hidden; }
   function closeGreeting(){ const g=el('mqb50GreetingOverlay'); if(!g)return; g.hidden=true; document.body.classList.remove('mqb50-greeting-open');markGreeted();if(priorFocus?.isConnected)priorFocus.focus();priorFocus=null; }
   function showGreeting(force=false){
-    if(!force && (greeting.enabled===false || greeted()))return;
+    if(!force && (greeting.enabled===false || greeted() || window.MQB48ProductLinks?.requestedId()))return;
     const g=el('mqb50GreetingOverlay'); if(!g)return;
     const m=el('mqb50GreetingMessage'); if(m)m.textContent=greeting.message||DEFAULT_DUA;
     priorFocus=document.activeElement;g.hidden=false;document.body.classList.add('mqb50-greeting-open');el('mqb50EnterStore')?.focus();
