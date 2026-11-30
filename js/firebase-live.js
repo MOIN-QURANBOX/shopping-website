@@ -28,7 +28,7 @@
   const SHIP_STATUSES = ['Requested','Payment Pending','Confirmed','Processing','Packed','Shipped','In Transit','Out for Delivery','Delivered','Returned','Cancelled'];
   const REQUIRES_DISPATCH_PAYMENT = ['Shipped','In Transit','Out for Delivery','Delivered'];
   const needsUpiVerification = o => ['Manual UPI','To be arranged'].includes(String(o?.paymentMethod||'')) && o?.paymentStatus!=='verified';
-  const blockPendingRazorpayStatus = (o,next) => o?.paymentMethod==='Razorpay' && o.paymentStatus!=='verified' && next!=='Payment Pending';
+  const blockPendingRazorpayStatus = (o,next) => o?.paymentMethod==='Razorpay' && o.paymentStatus!=='verified' && !['Payment Pending','Cancelled'].includes(next);
   const shipmentFor = o => {
     const s=o?.shipping && typeof o.shipping==='object' ? o.shipping : {};
     return {
